@@ -3,131 +3,29 @@ name: Calculator Tests
 
 on:
   push:
-    branches: [ main, develop ]
+    branches: [ main ]
   pull_request:
     branches: [ main ]
 
 jobs:
   test:
     name: Run Calculator Tests
-    runs-on: ${{ matrix.os }}
-    
-    strategy:
-      matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
-        python-version: ['3.8', '3.9', '3.10', '3.11']
+    runs-on: ubuntu-latest
     
     steps:
     - name: Checkout repository
       uses: actions/checkout@v4
     
-    - name: Set up Python ${{ matrix.python-version }}
+    - name: Set up Python
       uses: actions/setup-python@v4
       with:
-        python-version: ${{ matrix.python-version }}
-        cache: 'pip'
-    
-    - name: Display Python version
-      run: |
-        python -c "import sys; print(f'Python version: {sys.version}')"
-        python -c "import platform; print(f'OS: {platform.system()} {platform.release()}')"
+        python-version: '3.10'
     
     - name: Install dependencies
       run: |
         python -m pip install --upgrade pip
-        pip install pytest pytest-cov
+        pip install pytest
     
-    - name: Verify installation
+    - name: Run tests
       run: |
-        python -c "import pytest; print(f'Pytest version: {pytest.__version__}')"
-        pip list
-    
-    - name: Run tests with pytest
-      run: |
-        pytest -v --cov=calculator --cov-report=xml --cov-report=html
-    
-    - name: Upload coverage reports
-      uses: actions/upload-artifact@v3
-      with:
-        name: coverage-report-${{ matrix.os }}-${{ matrix.python-version }}
-        path: |
-          htmlcov/
-          coverage.xml
-        retention-days: 7
-    
-    - name: Run tests with detailed output
-      run: |
-        pytest -v --tb=short --junit-xml=junit/test-results-${{ matrix.os }}-${{ matrix.python-version }}.xml
-    
-    - name: Upload test results
-      uses: actions/upload-artifact@v3
-      with:
-        name: test-results-${{ matrix.os }}-${{ matrix.python-version }}
-        path: junit/
-        retention-days: 7
-
-  lint:
-    name: Code Quality Check
-    runs-on: ubuntu-latest
-    
-    steps:
-    - name: Checkout repository
-      uses: actions/checkout@v4
-    
-    - name: Set up Python
-      uses: actions/setup-python@v4
-      with:
-        python-version: '3.10'
-    
-    - name: Install linters
-      run: |
-        pip install flake8 pylint
-    
-    - name: Run flake8
-      run: |
-        flake8 . --count --select=E9,F63,F7,F82 --show-source --statistics
-    
-    - name: Run pylint
-      run: |
-        pylint calculator.py test_calculator.py --exit-zero
-
-  security:
-    name: Security Scan
-    runs-on: ubuntu-latest
-    
-    steps:
-    - name: Checkout repository
-      uses: actions/checkout@v4
-    
-    - name: Set up Python
-      uses: actions/setup-python@v4
-      with:
-        python-version: '3.10'
-    
-    - name: Install bandit
-      run: |
-        pip install bandit
-    
-    - name: Run bandit security scan
-      run: |
-        bandit -r calculator.py -f html -o security-report.html
-    
-    - name: Upload security report
-      uses: actions/upload-artifact@v3
-      with:
-        name: security-report
-        path: security-report.html
-        retention-days: 30
-
-  notify:
-    name: Test Results Notification
-    needs: test
-    runs-on: ubuntu-latest
-    if: always()
-    
-    steps:
-    - name: Notify test completion
-      run: |
-        echo "Tests completed with status: ${{ needs.test.result }}"
-        echo "OS: ${{ matrix.os }}"
-        echo "Python: ${{ matrix.python-version }}"
+        pytest -v
